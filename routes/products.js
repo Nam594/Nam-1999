@@ -4,26 +4,39 @@ let productModel = require('../schemas/product')
 
 
 
-/* GET users listing. */
+/* GET products listing. */
 router.get('/', async function(req, res, next) {
-  let products = await productModel.find({})
-  res.send({
-    success: true,
-    data:products
-  });
+  try {
+    let products = await productModel.find({ isDelete: false });
+    res.send({
+      success: true,
+      data: products
+    });
+  } catch (error) {
+    res.status(500).send({
+      success: false,
+      data: error
+    });
+  }
 });
 router.get('/:id', async function(req, res, next) {
   try {
-    let item = await productModel.findById(req.params.id);
+    let item = await productModel.findOne({ _id: req.params.id, isDelete: false });
+    if (!item) {
+      return res.status(404).send({
+        success: false,
+        message: "Product not found"
+      });
+    }
     res.send({
       success: true,
-      data:item
+      data: item
     });
   } catch (error) {
     res.status(404).send({
       success: false,
-      data:error
-    })
+      data: error
+    });
   }
 });
 router.post('/', async function(req,res,next){
@@ -74,5 +87,31 @@ router.put('/:id', async function(req,res,next){
   //   data:item
   // })  
 })
+
+router.delete('/:id', async function(req, res, next) {
+  try {
+    let deletedItem = await productModel.findByIdAndUpdate(
+      req.params.id,
+      { isDelete: true },
+      { new: true }
+    );
+    if (!deletedItem) {
+      return res.status(404).send({
+        success: false,
+        message: "Product not found"
+      });
+    }
+    res.send({
+      success: true,
+      data: deletedItem,
+      message: "Product marked as deleted successfully"
+    });
+  } catch (error) {
+    res.status(404).send({
+      success: false,
+      data: error
+    });
+  }
+});
 
 module.exports = router;
